@@ -1,0 +1,4 @@
+interface:
+  display_name: "Desk Time 実機インストール"
+  short_description: "Android・iOS実機へのインストール、署名設定と起動確認"
+  default_prompt: "$desktime-device-install を使って、Desk Timeを実機にインストールし、起動を確認してください。"

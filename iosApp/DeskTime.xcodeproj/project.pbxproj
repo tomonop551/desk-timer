@@ -1,0 +1,28 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+79D3B012D69B8CC694733C59 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskTimeApp.swift"; sourceTree = "<group>"; };
+538B88CBD4B4F49E7C5B727E = { isa = PBXBuildFile; fileRef = 79D3B012D69B8CC694733C59; };
+DD9ADBA863AB6542C8454EEA = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Settings.swift"; sourceTree = "<group>"; };
+AA5717EADDE707DB4A1EBB3F = { isa = PBXBuildFile; fileRef = DD9ADBA863AB6542C8454EEA; };
+DD4D4E2705BCDB6BE265369F = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Photos.swift"; sourceTree = "<group>"; };
+47201B625AE67E915154A5A2 = { isa = PBXBuildFile; fileRef = DD4D4E2705BCDB6BE265369F; };
+039747595DEF97F9D4A84957 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskClockView.swift"; sourceTree = "<group>"; };
+5DF3E4C2C6E09DB219041D3E = { isa = PBXBuildFile; fileRef = 039747595DEF97F9D4A84957; };
+9CEEC13202AFBF12EE3ABB99 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+A172CEDCAE47474B615C54D5 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = DeskTime.app; sourceTree = BUILT_PRODUCTS_DIR; };
+AD936FCBED631FA67E05C3EA = { isa = PBXGroup; children = (5694D08A2E53FFCAE0C3103E,0A3E27B8CA818264D75C8D81,); sourceTree = "<group>"; };
+5694D08A2E53FFCAE0C3103E = { isa = PBXGroup; path = DeskTime; sourceTree = "<group>"; children = (79D3B012D69B8CC694733C59,DD9ADBA863AB6542C8454EEA,DD4D4E2705BCDB6BE265369F,039747595DEF97F9D4A84957,9CEEC13202AFBF12EE3ABB99,); };
+0A3E27B8CA818264D75C8D81 = { isa = PBXGroup; name = Products; sourceTree = "<group>"; children = (A172CEDCAE47474B615C54D5,); };
+878A52FC5FF6A57D50B7B870 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (538B88CBD4B4F49E7C5B727E,AA5717EADDE707DB4A1EBB3F,47201B625AE67E915154A5A2,5DF3E4C2C6E09DB219041D3E,); runOnlyForDeploymentPostprocessing = 0; };
+E2AA269EB967A8853A258BFA = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+41D311A605520FC7B8B9A980 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+19A67C2A53695668E4916E9E = { isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); outputPaths = (); name = "Build Kotlin Framework"; runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "\"$SRCROOT/../scripts/build-ios-framework.sh\"\n"; };
+73EBF6644258C120893E685D = { isa = XCBuildConfiguration; name = Debug; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; }; };
+6C7EFF6369083C8E1F2B1994 = { isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "jp.desktime.app"; INFOPLIST_FILE = "DeskTime/Info.plist"; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGN_STYLE = "Automatic"; ENABLE_USER_SCRIPT_SANDBOXING = "NO"; SWIFT_VERSION = "5.0"; IPHONEOS_DEPLOYMENT_TARGET = "16.0"; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; OTHER_LDFLAGS = "$(inherited) -framework DeskTimeCore"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";}; };
+0B0C687DF8B6B8DC790B519C = { isa = XCBuildConfiguration; name = Release; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; }; };
+DD75E2CB1C510A828AC72D96 = { isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "jp.desktime.app"; INFOPLIST_FILE = "DeskTime/Info.plist"; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGN_STYLE = "Automatic"; ENABLE_USER_SCRIPT_SANDBOXING = "NO"; SWIFT_VERSION = "5.0"; IPHONEOS_DEPLOYMENT_TARGET = "16.0"; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; OTHER_LDFLAGS = "$(inherited) -framework DeskTimeCore"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SWIFT_OPTIMIZATION_LEVEL = "-O"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";}; };
+76F8DEC3DFE0BDB465198890 = { isa = XCConfigurationList; buildConfigurations = (73EBF6644258C120893E685D,0B0C687DF8B6B8DC790B519C,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+1B672BF3DA427763BF644BE3 = { isa = XCConfigurationList; buildConfigurations = (6C7EFF6369083C8E1F2B1994,DD75E2CB1C510A828AC72D96,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+34A04005BCAF206EEC990BD9 = { isa = PBXNativeTarget; buildConfigurationList = 1B672BF3DA427763BF644BE3; buildPhases = (19A67C2A53695668E4916E9E,878A52FC5FF6A57D50B7B870,E2AA269EB967A8853A258BFA,41D311A605520FC7B8B9A980,); buildRules = (); dependencies = (); name = DeskTime; productName = DeskTime; productReference = A172CEDCAE47474B615C54D5; productType = "com.apple.product-type.application"; };
+244210E48437B6556980A702 = { isa = PBXProject; attributes = { LastUpgradeCheck = 1600; }; buildConfigurationList = 76F8DEC3DFE0BDB465198890; compatibilityVersion = "Xcode 14.0"; developmentRegion = ja; knownRegions = (en,ja,Base,); mainGroup = AD936FCBED631FA67E05C3EA; productRefGroup = 0A3E27B8CA818264D75C8D81; projectDirPath = ""; projectRoot = ""; targets = (34A04005BCAF206EEC990BD9,); };
+}; rootObject = 244210E48437B6556980A702; }
