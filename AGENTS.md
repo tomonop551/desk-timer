@@ -44,3 +44,9 @@ UI と OS ライフサイクルはネイティブ API を使用し、共通ル�
    gh pr create --title "..." --body "..."
    ```
    (GitHub 操作全般は `gh` コマンドを使用すること)
+4. **PR がマージされたら worktree を削除する**:
+   ```sh
+   git worktree remove ../desk-timer-<作業名>
+   git branch -d <ブランチ名>
+   ```
+   (OpenCode のエージェントであれば `worktree_remove` ツールで削除できる)
