@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  kotlin:
+    name: Kotlin (test / format / lint / build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: JDK 17
+        uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Unit tests (shared)
+        run: ./gradlew --stacktrace :shared:jvmTest
+
+      - name: Format check (ktlint)
+        run: ./gradlew --stacktrace ktlintCheck
+
+      - name: Build & Android lint
+        run: ./gradlew --stacktrace :androidApp:assembleDebug :androidApp:lintDebug
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: shared-test-report
+          path: shared/build/reports/tests/jvmTest
+          if-no-files-found: ignore

@@ -25,7 +25,7 @@ JDK 17以上、Android SDK 36、Android 9（API 28）以上が必要です。
 ```sh
 # SDKが未検出の場合は local.properties に sdk.dir を設定
 ./gradlew :androidApp:assembleDebug
-./gradlew :shared:jvmTest :androidApp:lintDebug
+./gradlew :shared:jvmTest :androidApp:lintDebug ktlintCheck
 ```
 
 APK: `androidApp/build/outputs/apk/debug/androidApp-debug.apk`

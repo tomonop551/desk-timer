@@ -1,0 +1,6 @@
+# ktlint reads this file.
+# Compose functions are allowed to be PascalCase, and wildcard imports of
+# Compose packages are the idiomatic style in this project.
+[*.{kt,kts}]
+ktlint_standard_function-naming = disabled
+ktlint_standard_no-wildcard-imports = disabled

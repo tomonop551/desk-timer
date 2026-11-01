@@ -2,9 +2,11 @@
 
 ## 自動検証
 
-`./gradlew :shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug`
+`./gradlew :shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug ktlintCheck`
 
 共通テストは0時・12時の表記、秒・分境界の待機時間、スライド巡回、位置・秒数の境界、日付・曜日の独立表示を確認します。
+`ktlintCheck` はフォーマット(Kotlin公式スタイル+`.editorconfig`の例外)の検査です。修正には `./gradlew ktlintFormat` を使います。
+GitHub Actions(`.github/workflows/ci.yml`)がpush・PRごとに同じ検証を実行します。
 
 ## 実機の受け入れ確認（両OS）
 
