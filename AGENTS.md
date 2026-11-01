@@ -23,6 +23,12 @@ UI と OS ライフサイクルはネイティブ API を使用し、共通ル�
 - [README.md](README.md) — 概要、できること、起動方法、省電力設計
 - [docs/verification.md](docs/verification.md) — 自動検証コマンド、実機の受け入れ確認、検証実施結果
 
+## GitHub Actions
+
+- ワークフローを新規作成・変更するときは、各action (`uses:`) の**最新バージョンを確かめてから書く**こと。`gh release view -R <org/repo> --json tagName --jq .tagName` で確認できる。
+- バージョン決定後は `gh actions-lock` を実行し、`.github/workflows/actions.lock` を生成してコミットする (`uses:` を変えたら毎回再生成)。拡張が無ければ `gh extension install github/gh-actions-lock` を実行する。
+- ロックファイルの検証 (`gh actions-lock --verify`) はCIの `verify-lockfile` ジョブが行う。
+
 ## 開発時の手順
 
 1. **必ず main ブランチから worktree を作成して作業する**:
