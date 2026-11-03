@@ -12,7 +12,7 @@ androidApp/      Android アプリ。Jetpack Compose の画面、永続化、OS�
 iosApp/          iOS アプリ。SwiftUI の画面、DeskTime.xcodeproj、永続化、写真・フォルダ選択、縮小画像デコード
 scripts/         Xcode 用の Kotlin framework ビルドスクリプト (build-ios-framework.sh)
 docs/            手動検証手順・検証結果、スクリーンショット
-.agents/         エージェント用スキル (desktime-device-install / desktime-device-battery)
+.agents/         エージェント用スキル (desktime-device-install / desktime-device-battery / desktime-play-release)
 gradle/ gradlew  Gradle ラッパーと設定
 ```
 
