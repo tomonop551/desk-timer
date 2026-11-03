@@ -19,10 +19,31 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    signingConfigs {
+        // Play Store 用アップロード鍵。~/.gradle/gradle.properties (または環境変数) から読む。
+        // プロパティ未設定 (CI 等) の場合は署名なし Release になり、bundleRelease も失敗しない。
+        val storeFilePath: String? =
+            System.getenv("DESKTIME_UPLOAD_STORE_FILE")
+                ?: (project.findProperty("DESKTIME_UPLOAD_STORE_FILE") as String?)
+        if (storeFilePath != null) {
+            create("upload") {
+                storeFile = File(storeFilePath)
+                storePassword = System.getenv("DESKTIME_UPLOAD_STORE_PASSWORD")
+                    ?: (project.findProperty("DESKTIME_UPLOAD_STORE_PASSWORD") as String?)
+                keyAlias = System.getenv("DESKTIME_UPLOAD_KEY_ALIAS")
+                    ?: (project.findProperty("DESKTIME_UPLOAD_KEY_ALIAS") as String?)
+                keyPassword = System.getenv("DESKTIME_UPLOAD_KEY_PASSWORD")
+                    ?: (project.findProperty("DESKTIME_UPLOAD_KEY_PASSWORD") as String?)
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            if (signingConfigs.findByName("upload") != null) {
+                signingConfig = signingConfigs.getByName("upload")
+            }
         }
     }
 }
