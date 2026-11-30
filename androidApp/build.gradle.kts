@@ -4,6 +4,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jlleitschuh.gradle.ktlint")
 }
+
+// リリースCIがタグ (v1.2.3) から差し込む。未指定時はローカル開発用のフォールバック値。
+val desktimeVersionName: String =
+    System.getenv("DESKTIME_VERSION_NAME")
+        ?: (project.findProperty("DESKTIME_VERSION_NAME") as String?)
+        ?: "1.0.0"
+val desktimeVersionCode: Int =
+    System.getenv("DESKTIME_VERSION_CODE")?.toIntOrNull()
+        ?: (project.findProperty("DESKTIME_VERSION_CODE") as String?)?.toIntOrNull()
+        ?: 1
+
 android {
     namespace = "jp.desktime.android"
     compileSdk = 36
@@ -11,8 +22,8 @@ android {
         applicationId = "jp.desktime.app"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = desktimeVersionCode
+        versionName = desktimeVersionName
     }
     buildFeatures { compose = true }
     compileOptions {
