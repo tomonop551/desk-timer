@@ -6,3 +6,5 @@ local.properties
 *.xcuserstate
 xcuserdata/
 DerivedData/
+*.jks
+*.keystore

@@ -15,6 +15,16 @@ Kotlin Multiplatform の共通モジュールと、Android の Jetpack Compose�
 - 縦・横表示。時計画面をタップして設定ボタンを表示（5秒後に自動で隠れます）。
 - OS標準の写真・ファイル選択画面を使用。Androidの単一写真はファイル選択、iOSの単一写真は写真ライブラリ、フォルダは両OSともファイルアプリで選択。
 
+## ダウンロード (Android)
+
+[Releases](https://github.com/tomonop551/desk-timer/releases) から最新の `DeskTime-x.y.z.apk` をダウンロードしてインストールできます。
+
+1. APK をダウンロードして開く。
+2. 初回のみ「提供元不明アプリのインストール」を許可する。
+3. インストール後、アプリを起動する。
+
+iOS 版は GitHub からは配布していません(ソースから Xcode でビルドできます。下記「起動」を参照)。
+
 ## 起動
 
 ### Android
@@ -47,6 +57,10 @@ xcodebuild -project iosApp/DeskTime.xcodeproj -scheme DeskTime \
 ```
 
 この開発環境にはXcode本体がないため、**iOSのコンパイル・リンク・実機動作は未検証**です。Swift構文とplist / Xcodeプロジェクト形式は検証しています。App Store配布には署名・アイコン・配布設定も必要です。
+
+## ライセンス
+
+[LICENSE](LICENSE) を参照してください(MIT License)。
 
 ## 実機インストール・バッテリー計測スキル
 
