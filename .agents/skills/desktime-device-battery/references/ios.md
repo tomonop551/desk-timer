@@ -2,6 +2,8 @@
 
 対象実機にDesk Timeが導入済みであることを確認する。未導入や署名の問題は[実機インストールスキル](../../desktime-device-install/SKILL.md)を参照する。残量の手動測定にはXcodeとの接続は不要。Instrumentsを使う診断では、対応するXcode・SDKとペアリング済み実機を用意する。
 
+iOSはAndroidのような計測スクリプトがなく、端末UIで開始・終了残量を読む手動手順になる。測定区間中にセッションを待たせないため、開始を記録したら終了時刻を外部の時計で管理し、他の作業を先に進める。
+
 本評価はReleaseビルドを使用する。Runの構成を確認し、必要なら **Edit Scheme → Run → Build Configuration = Release**、**Debug executable = OFF** で導入する。現在のschemeのProfileはRelease。構成を記録し、Debugの測定は予備値として区別する。
 
 導入後はXcodeの実行を停止し、USBを抜き、ホーム画面からアプリを起動する。Instrumentsを動かす診断は別セッションで行う。
