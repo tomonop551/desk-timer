@@ -21,6 +21,7 @@ UI と OS ライフサイクルはネイティブ API を使用し、共通ル�
 ## ドキュメント
 
 - [README.md](README.md) — 概要、できること、起動方法、省電力設計
+- [docs/branch-strategy.md](docs/branch-strategy.md) — ブランチ戦略(直 push 禁止、worktree → PR → マージの流れ)
 - [docs/verification.md](docs/verification.md) — 自動検証コマンド、実機の受け入れ確認、検証実施結果
 
 ## GitHub Actions
@@ -31,7 +32,9 @@ UI と OS ライフサイクルはネイティブ API を使用し、共通ル�
 
 ## 開発時の手順
 
-1. **必ず main ブランチから worktree を作成して作業する**:
+ブランチ名のルールと詳細なフローは [docs/branch-strategy.md](docs/branch-strategy.md) を参照。`main` は保護されており直 push はできないため、変更は必ずブランチ → PR → マージで行う。
+
+1. **必ず main ブランチから worktree を作成して作業する** (ブランチ名は `feature/`・`bug/`・`chore/` のいずれかのプレフィックスを付ける):
    ```sh
    git worktree add ../desk-timer-<作業名> -b <ブランチ名> main
    ```
