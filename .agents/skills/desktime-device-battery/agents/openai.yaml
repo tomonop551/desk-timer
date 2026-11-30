@@ -1,4 +1,4 @@
 interface:
   display_name: "Desk Time バッテリー計測"
-  short_description: "導入済みのDesk Timeの電池消費をAndroid・iOS実機で測定・比較"
-  default_prompt: "$desktime-device-battery を使って、実機にインストール済みのDesk Timeのバッテリー消費を測定・比較してください。"
+  short_description: "導入済みDesk Timeの電池消費を実機で測定し、結果と改善策をIssueにまとめる"
+  default_prompt: "$desktime-device-battery を使って、実機にインストール済みのDesk Timeのバッテリー消費を測定し、改善策をIssueにまとめてください。"
