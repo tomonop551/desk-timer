@@ -18,6 +18,7 @@ internal data class Settings(
     val imageZoom: Float = 1f,
     val imagePanX: Float = 0f,
     val imagePanY: Float = 0f,
+    val slideIndex: Int = 0,
 ) {
     fun save(context: Context) {
         context
@@ -37,6 +38,7 @@ internal data class Settings(
             .putFloat("imageZoom", imageZoom)
             .putFloat("imagePanX", imagePanX)
             .putFloat("imagePanY", imagePanY)
+            .putInt("slideIndex", slideIndex)
             .apply()
     }
 
@@ -59,6 +61,7 @@ internal data class Settings(
                 p.getFloat("imageZoom", 1f).coerceIn(1f, 3f),
                 p.getFloat("imagePanX", 0f).coerceIn(-1f, 1f),
                 p.getFloat("imagePanY", 0f).coerceIn(-1f, 1f),
+                p.getInt("slideIndex", 0).coerceAtLeast(0),
             )
         }
     }
