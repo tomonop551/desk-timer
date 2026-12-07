@@ -19,6 +19,12 @@ class ClockEngine {
         count: Int,
     ): Int = if (count <= 1) 0 else (index + 1).mod(count)
 
+    /** Saved position folded into the current slide count, so a shrunk or reordered folder still resumes safely. */
+    fun slideIndex(
+        saved: Int,
+        count: Int,
+    ): Int = if (count <= 0) 0 else saved.mod(count)
+
     fun time(
         hour: Int,
         minute: Int,

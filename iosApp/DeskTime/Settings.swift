@@ -16,6 +16,7 @@ struct ClockSettings: Codable, Hashable {
     var brightness = 0.35
     var folderBookmark: Data?
     var photoRevision = 0
+    var slideIndex = 0
 
     static func load() -> ClockSettings {
         guard let data = UserDefaults.standard.data(forKey: "clock.settings"),
@@ -25,6 +26,7 @@ struct ClockSettings: Codable, Hashable {
         value.y = clockEngine.coordinate(value: value.y)
         value.size = min(1.5, max(0.5, value.size))
         value.brightness = min(1, max(0.05, value.brightness))
+        value.slideIndex = max(0, value.slideIndex)
         return value
     }
     func save() {

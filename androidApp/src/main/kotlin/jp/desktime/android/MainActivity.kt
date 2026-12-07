@@ -143,7 +143,7 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
             try {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 val previous = settings.source
-                update(settings.copy(mode = mode, source = uri.toString()))
+                update(settings.copy(mode = mode, source = uri.toString(), slideIndex = 0))
                 if (previous.isNotEmpty() && previous != uri.toString()) {
                     runCatching {
                         context.contentResolver.releasePersistableUriPermission(
@@ -168,7 +168,7 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
             controls = false
         }
     }
-    LaunchedEffect(settings.mode, settings.source, settings.interval, viewport) {
+    LaunchedEffect(settings.mode, settings.source, settings.interval) {
         photo = null
         photoCount = 0
         error = null
@@ -182,7 +182,7 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
                     return@repeatOnLifecycle
                 }
                 error = null
-                var index = 0
+                var index = engine.slideIndex(latestSettings.slideIndex, files.size)
                 do {
                     try {
                         photo = Photos.decode(context, files[index], maxOf(viewport.width, viewport.height))
@@ -198,6 +198,7 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
                     if (files.size <= 1) break
                     delay(engine.intervalSeconds(settings.interval) * 1000L)
                     index = engine.nextSlide(index, files.size)
+                    update(latestSettings.copy(slideIndex = index))
                 } while (isActive)
             } catch (cancelled: CancellationException) {
                 throw cancelled

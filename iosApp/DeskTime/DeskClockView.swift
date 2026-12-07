@@ -70,7 +70,7 @@ struct DeskClockView: View {
             PhotoPicker { result in
                 showPhotoPicker = false
                 switch result {
-                case .success: settings.mode = 1; settings.photoRevision += 1; error = nil
+                case .success: settings.mode = 1; settings.photoRevision += 1; settings.slideIndex = 0; error = nil
                 case .failure(let failure): error = failure.localizedDescription
                 }
             }
@@ -83,6 +83,7 @@ struct DeskClockView: View {
                 settings.folderBookmark = try url.bookmarkData(options: [.minimalBookmark], includingResourceValuesForKeys: nil, relativeTo: nil)
                 settings.mode = 2
                 settings.photoRevision += 1
+                settings.slideIndex = 0
                 error = nil
             } catch { self.error = error.localizedDescription }
         }
@@ -113,7 +114,7 @@ struct DeskClockView: View {
             let files = try await PhotoLibrary.shared.files(selection)
             try Task.checkCancellation()
             photoCount = files.count
-            var index = 0
+            var index = Int(clockEngine.slideIndex(saved: Int32(selection.slideIndex), count: Int32(files.count)))
             while !Task.isCancelled {
                 do {
                     let next = try await PhotoLibrary.shared.image(files[index], bookmark: selection.mode == 2 ? selection.folderBookmark : nil)
@@ -125,6 +126,7 @@ struct DeskClockView: View {
                 guard files.count > 1 else { return }
                 try await Task.sleep(nanoseconds: UInt64(selection.interval) * 1_000_000_000)
                 index = Int(clockEngine.nextSlide(index: Int32(index), count: Int32(files.count)))
+                settings.slideIndex = index
             }
         } catch is CancellationError { }
         catch { self.error = error.localizedDescription }
