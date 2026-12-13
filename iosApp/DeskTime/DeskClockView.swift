@@ -20,7 +20,18 @@ struct DeskClockView: View {
     @State private var intervalText = "30"
 
     private var active: Bool { phase == .active }
-    private var photoKey: String { "\(active)-\(settings.mode)-\(settings.interval)-\(settings.photoRevision)-\(settings.folderBookmark?.hashValue ?? 0)" }
+    // 節約モードは保存設定を上書きするだけ。OFF にすれば写真も間隔もそのまま戻る。
+    private var ecoMode: Int { Int(clockEngine.ecoMode(eco: settings.eco, mode: Int32(settings.mode))) }
+    private var ecoSeconds: Bool { clockEngine.ecoSeconds(eco: settings.eco, seconds: settings.seconds) }
+    private var ecoBrightness: CGFloat { CGFloat(clockEngine.ecoBrightness(eco: settings.eco, brightness: Float(settings.brightness))) }
+    // 節約モードの表示上書きは本画面とプレビューの両方に効かせる。
+    private var shown: ClockSettings {
+        var value = settings
+        value.mode = ecoMode
+        value.seconds = ecoSeconds
+        return value
+    }
+    private var photoKey: String { "\(active)-\(ecoMode)-\(settings.interval)-\(settings.photoRevision)-\(settings.folderBookmark?.hashValue ?? 0)" }
     private var intervalValid: Bool { Int(intervalText).map { (1...3600).contains($0) } ?? false }
 
     var body: some View {
@@ -49,15 +60,16 @@ struct DeskClockView: View {
         .onAppear { intervalText = String(settings.interval); applyDisplay() }
         .onDisappear { restoreDisplay() }
         .onChange(of: phase) { _ in applyDisplay() }
-        .onChange(of: settings.brightness) { value in if active { UIScreen.main.brightness = value } }
+        .onChange(of: settings.brightness) { _ in if active { UIScreen.main.brightness = ecoBrightness } }
+        .onChange(of: settings.eco) { _ in if active { UIScreen.main.brightness = ecoBrightness } }
         .task(id: settings) {
             do { try await Task.sleep(nanoseconds: 250_000_000); settings.save() } catch { }
         }
-        .task(id: "\(active)-\(settings.seconds)") {
+        .task(id: "\(active)-\(ecoSeconds)") {
             guard active else { return }
             while !Task.isCancelled {
                 now = Date()
-                let delay = clockEngine.delayToNextTick(epochMillis: Int64(now.timeIntervalSince1970 * 1000), showSeconds: settings.seconds)
+                let delay = clockEngine.delayToNextTick(epochMillis: Int64(now.timeIntervalSince1970 * 1000), showSeconds: ecoSeconds)
                 do { try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000) } catch { return }
             }
         }
@@ -89,13 +101,13 @@ struct DeskClockView: View {
         }
     }
 
-    private var brand: some View { Text("DESK TIME").font(.system(size: 11, weight: .medium)).tracking(4).foregroundStyle(sand) }
+    private var brand: some View { Text(settings.eco ? "DESK TIME · 節約中" : "DESK TIME").font(.system(size: 11, weight: .medium)).tracking(4).foregroundStyle(sand) }
 
     private func applyDisplay() {
         if active {
             if originalBrightness == nil { originalBrightness = UIScreen.main.brightness }
             UIApplication.shared.isIdleTimerDisabled = true
-            UIScreen.main.brightness = settings.brightness
+            UIScreen.main.brightness = ecoBrightness
         } else { settings.save(); restoreDisplay() }
     }
     private func restoreDisplay() {
@@ -108,8 +120,9 @@ struct DeskClockView: View {
         photo = nil
         photoCount = 0
         error = nil
-        guard settings.mode != 0 else { return }
-        let selection = settings
+        guard ecoMode != 0 else { return }
+        var selection = settings
+        selection.mode = ecoMode
         do {
             let files = try await PhotoLibrary.shared.files(selection)
             try Task.checkCancellation()
@@ -136,11 +149,11 @@ struct DeskClockView: View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
                 Color.black
-                if let photo, settings.mode != 0 {
+                if let photo, shown.mode != 0 {
                     Image(uiImage: photo).resizable().scaledToFill().frame(width: geometry.size.width, height: geometry.size.height).clipped()
                     Color.black.opacity(0.27)
                 }
-                ClockLabel(settings: settings, now: now, editable: editable, available: geometry.size)
+                ClockLabel(settings: shown, now: now, editable: editable, available: geometry.size)
                     .modifier(ClockPosition(x: $settings.x, y: $settings.y, available: geometry.size, editable: editable))
             }.coordinateSpace(name: "clockFace")
         }
@@ -153,23 +166,26 @@ struct DeskClockView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 8) { brand; Text("時計の設定").font(.title3) }
                     Spacer()
-                    Button("完了") { editing = false; controls = false }.disabled(settings.mode == 2 && !intervalValid)
+                    Button("完了") { editing = false; controls = false }.disabled(shown.mode == 2 && !intervalValid)
                 }
                 clockFace(editable: true).frame(height: 220)
                 HStack { Text("時計をドラッグして表示位置を調整").font(.caption).foregroundStyle(.secondary); Spacer(); Button("中央へ") { settings.x = 0.5; settings.y = 0.5 }.font(.caption) }
                 section("01", "背景")
+                if settings.eco {
+                    Text("節約中はスライドショーが止まり、写真1枚か時計のみになります。「写真 1 枚」を選べば壁紙はそのまま使えます。OFFにすると保存済みの設定へ戻ります。").font(.caption).foregroundStyle(.secondary)
+                }
                 HStack(spacing: 8) {
                     modeButton("時計のみ", mode: 0) { settings.mode = 0 }
                     modeButton("写真 1 枚", mode: 1) { showPhotoPicker = true }
-                    modeButton("スライドショー", mode: 2) { showFolderPicker = true }
+                    modeButton("スライドショー", mode: 2) { showFolderPicker = true }.disabled(settings.eco)
                 }
-                if settings.mode != 0 {
+                if shown.mode != 0 {
                     Button(settings.mode == 1 ? "写真を選び直す" : "フォルダを選び直す  ·  \(photoCount) 枚") {
                         if settings.mode == 1 { showPhotoPicker = true } else { showFolderPicker = true }
                     }.font(.subheadline)
                     Text("写真は画面に合わせてトリミングされます。").font(.caption).foregroundStyle(.secondary)
                 }
-                if settings.mode == 2 {
+                if shown.mode == 2 {
                     HStack {
                         Text("切り替え間隔")
                         TextField("30", text: $intervalText).keyboardType(.numberPad).multilineTextAlignment(.trailing).textFieldStyle(.roundedBorder).frame(width: 90)
@@ -183,12 +199,20 @@ struct DeskClockView: View {
                 Toggle("24時間表示", isOn: $settings.use24)
                 Toggle("日付", isOn: $settings.date)
                 Toggle("曜日", isOn: $settings.weekday)
-                Toggle("秒", isOn: $settings.seconds)
+                Toggle("秒", isOn: $settings.seconds).disabled(settings.eco)
                 Text("文字サイズ").padding(.top, 8)
                 Slider(value: $settings.size, in: 0.5...1.5)
                 section("03", "常時表示")
-                HStack { Text("画面の明るさ"); Spacer(); Text("\(Int(settings.brightness * 100))%").foregroundStyle(sand) }
-                Slider(value: $settings.brightness, in: 0.05...1)
+                Toggle("完全節約モード", isOn: $settings.eco)
+                if settings.eco {
+                    Text("スライドショーと秒表示を止め、時刻の更新を1分に1回、明るさを5%に固定します。写真1枚の壁紙は節約中でも使えます。他の設定は消えず、モードをOFFにすると戻ります。").font(.caption).foregroundStyle(.secondary)
+                    Button("設定アプリを開く  ↗") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }.font(.subheadline)
+                    Text("iOSの省電力モードはアプリから変更できません。設定アプリの「バッテリー」で有効にしてください。").font(.caption).foregroundStyle(.secondary)
+                }
+                HStack { Text("画面の明るさ"); Spacer(); Text("\(Int(ecoBrightness * 100))%").foregroundStyle(sand) }
+                Slider(value: $settings.brightness, in: 0.05...1).disabled(settings.eco)
                 Text("表示中は自動ロックを停止します。秒をOFFにすると時刻の更新は1分に1回。画面をタップすると設定ボタンが現れます。").font(.caption).foregroundStyle(.secondary)
                 Text("長時間使う場合は明るさを下げてください。有機EL画面では同じ位置への固定表示で焼き付きが発生する場合があります。").font(.caption).foregroundStyle(.secondary)
             }.padding(24).frame(maxWidth: 720)

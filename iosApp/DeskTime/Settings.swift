@@ -14,9 +14,33 @@ struct ClockSettings: Codable, Hashable {
     var y = 0.5
     var size = 1.0
     var brightness = 0.35
+    var eco = false // 完全節約モード: 保存設定は壊さず表示上だけ上書きする
     var folderBookmark: Data?
     var photoRevision = 0
     var slideIndex = 0
+
+    // eco と slideIndex は後から加えたキーのため、古い保存データでは欠落する。既定値で救済する。
+    private enum CodingKeys: String, CodingKey {
+        case mode, use24, seconds, date, weekday, interval, x, y, size, brightness, eco, folderBookmark, photoRevision, slideIndex
+    }
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decodeIfPresent(Int.self, forKey: .mode) ?? 0
+        use24 = try c.decodeIfPresent(Bool.self, forKey: .use24) ?? true
+        seconds = try c.decodeIfPresent(Bool.self, forKey: .seconds) ?? false
+        date = try c.decodeIfPresent(Bool.self, forKey: .date) ?? true
+        weekday = try c.decodeIfPresent(Bool.self, forKey: .weekday) ?? true
+        interval = try c.decodeIfPresent(Int.self, forKey: .interval) ?? 30
+        x = try c.decodeIfPresent(Double.self, forKey: .x) ?? 0.5
+        y = try c.decodeIfPresent(Double.self, forKey: .y) ?? 0.5
+        size = try c.decodeIfPresent(Double.self, forKey: .size) ?? 1.0
+        brightness = try c.decodeIfPresent(Double.self, forKey: .brightness) ?? 0.35
+        eco = try c.decodeIfPresent(Bool.self, forKey: .eco) ?? false
+        folderBookmark = try c.decodeIfPresent(Data.self, forKey: .folderBookmark)
+        photoRevision = try c.decodeIfPresent(Int.self, forKey: .photoRevision) ?? 0
+        slideIndex = try c.decodeIfPresent(Int.self, forKey: .slideIndex) ?? 0
+    }
 
     static func load() -> ClockSettings {
         guard let data = UserDefaults.standard.data(forKey: "clock.settings"),
