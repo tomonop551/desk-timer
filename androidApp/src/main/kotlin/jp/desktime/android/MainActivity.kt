@@ -119,6 +119,12 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
     }
     var viewport by remember { mutableStateOf(IntSize(1920, 1080)) }
 
+    // 節約モードは保存設定を上書きするだけ。OFF にすれば写真も間隔もそのまま戻る。
+    val effectiveMode = engine.ecoMode(settings.eco, settings.mode)
+    val effectiveSeconds = engine.ecoSeconds(settings.eco, settings.seconds)
+    val effectiveBrightness = engine.ecoBrightness(settings.eco, settings.brightness)
+    val shown = settings.copy(mode = effectiveMode, seconds = effectiveSeconds)
+
     fun update(value: Settings) {
         settings = value
     }
@@ -161,21 +167,21 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected(it, 1) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { selected(it, 2) }
 
-    LaunchedEffect(settings.brightness) { setBrightness(settings.brightness) }
+    LaunchedEffect(effectiveBrightness) { setBrightness(effectiveBrightness) }
     LaunchedEffect(controls, editing) {
         if (controls && !editing) {
             delay(5000)
             controls = false
         }
     }
-    LaunchedEffect(settings.mode, settings.source, settings.interval, viewport) {
+    LaunchedEffect(effectiveMode, settings.source, settings.interval, viewport) {
         photo = null
         photoCount = 0
         error = null
-        if (settings.mode == 0) return@LaunchedEffect
+        if (effectiveMode == 0) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
-                val files = Photos.list(context, settings)
+                val files = Photos.list(context, settings.copy(mode = effectiveMode))
                 photoCount = files.size
                 if (files.isEmpty()) {
                     error = "画像がありません。写真のあるフォルダを選んでください。"
@@ -209,10 +215,10 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
 
     Box(Modifier.fillMaxSize().background(Ink).onSizeChanged { viewport = it }) {
         if (!editing) {
-            ClockFace(settings, photo, Modifier.fillMaxSize().clickable { controls = !controls })
+            ClockFace(shown, photo, Modifier.fillMaxSize().clickable { controls = !controls })
             if (controls) {
                 Row(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(24.dp)) {
-                    Text("DESK TIME", color = Sand, letterSpacing = 4.sp, fontSize = 12.sp)
+                    Text(if (settings.eco) "DESK TIME · 節約中" else "DESK TIME", color = Sand, letterSpacing = 4.sp, fontSize = 12.sp)
                 }
                 TextButton(onClick = {
                     editing = true
@@ -228,6 +234,7 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
             }
         } else {
             SettingsScreen(
+                shown,
                 settings,
                 photo,
                 photoCount,
@@ -235,6 +242,16 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
                 ::update,
                 onImage = { imagePicker.launch(arrayOf("image/*")) },
                 onFolder = { folderPicker.launch(null) },
+                onBatterySettings = {
+                    // 省電力モードの設定画面は端末依存。開けなければ大人しくエラーを出さずに待つ。
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS,
+                            ),
+                        )
+                    }
+                },
                 onDone = {
                     editing = false
                     controls = false
@@ -364,6 +381,7 @@ private fun ClockFace(
 
 @Composable
 private fun SettingsScreen(
+    shown: Settings,
     s: Settings,
     photo: ImageBitmap?,
     count: Int,
@@ -371,6 +389,7 @@ private fun SettingsScreen(
     update: (Settings) -> Unit,
     onImage: () -> Unit,
     onFolder: () -> Unit,
+    onBatterySettings: () -> Unit,
     onDone: () -> Unit,
 ) {
     var intervalText by remember(s.interval) { mutableStateOf(s.interval.toString()) }
@@ -389,29 +408,41 @@ private fun SettingsScreen(
                 Text("DESK TIME", color = Sand, fontSize = 11.sp, letterSpacing = 4.sp)
                 Text("時計の設定", fontSize = 22.sp, modifier = Modifier.padding(top = 8.dp))
             }
-            TextButton(enabled = validInterval || s.mode != 2, onClick = onDone) { Text("完了") }
+            TextButton(enabled = validInterval || shown.mode != 2, onClick = onDone) { Text("完了") }
         }
         Spacer(Modifier.height(24.dp))
-        ClockFace(s, photo, Modifier.fillMaxWidth().height(220.dp), editable = true) { x, y -> update(s.copy(x = x, y = y)) }
+        ClockFace(shown, photo, Modifier.fillMaxWidth().height(220.dp), editable = true) { x, y -> update(s.copy(x = x, y = y)) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("時計をドラッグして表示位置を調整", color = Muted, fontSize = 12.sp)
             TextButton(onClick = { update(s.copy(x = .5, y = .5)) }) { Text("中央へ", fontSize = 12.sp) }
         }
         Section("01", "背景")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("時計のみ", "写真 1 枚", "スライドショー").forEachIndexed { mode, name ->
-                FilterChip(selected = s.mode == mode, onClick = {
-                    if (mode == 0) {
-                        update(s.copy(mode = 0))
-                    } else if (mode == 1) {
-                        onImage()
-                    } else {
-                        onFolder()
-                    }
-                }, label = { Text(name, fontSize = 12.sp) })
+        if (s.eco) {
+            val saved =
+                if (s.mode == 2) {
+                    "スライドショー"
+                } else if (s.mode == 1) {
+                    "写真 1 枚"
+                } else {
+                    "時計のみ"
+                }
+            Text("節約中は時計のみ表示です。モードをOFFにすると「$saved」と保存済みの写真へ戻ります。", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("時計のみ", "写真 1 枚", "スライドショー").forEachIndexed { mode, name ->
+                    FilterChip(selected = s.mode == mode, onClick = {
+                        if (mode == 0) {
+                            update(s.copy(mode = 0))
+                        } else if (mode == 1) {
+                            onImage()
+                        } else {
+                            onFolder()
+                        }
+                    }, label = { Text(name, fontSize = 12.sp) })
+                }
             }
         }
-        if (s.mode != 0) {
+        if (shown.mode != 0) {
             Spacer(Modifier.height(12.dp))
             PhotoPreview(photo, s, update, Modifier.fillMaxWidth().height(220.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -435,7 +466,7 @@ private fun SettingsScreen(
             TextButton(onClick = if (s.mode == 1) onImage else onFolder) { Text(if (s.mode == 1) "写真を選び直す" else "フォルダを選び直す  ·  $count 枚") }
             Text("写真は画面いっぱいに表示し、ドラッグとピンチで見せたい範囲を調整できます。", color = Muted, fontSize = 12.sp)
         }
-        if (s.mode == 2) {
+        if (shown.mode == 2) {
             OutlinedTextField(
                 value = intervalText,
                 onValueChange = { value ->
@@ -457,15 +488,32 @@ private fun SettingsScreen(
         SettingSwitch("24時間表示", s.use24) { update(s.copy(use24 = it)) }
         SettingSwitch("日付", s.date) { update(s.copy(date = it)) }
         SettingSwitch("曜日", s.weekday) { update(s.copy(weekday = it)) }
-        SettingSwitch("秒", s.seconds) { update(s.copy(seconds = it)) }
+        SettingSwitch("秒", shown.seconds, enabled = !s.eco) { update(s.copy(seconds = it)) }
         Text("文字サイズ", modifier = Modifier.padding(top = 16.dp))
         Slider(value = s.size, onValueChange = { update(s.copy(size = it)) }, valueRange = .5f..1.5f)
         Section("03", "常時表示")
+        SettingSwitch("完全節約モード", s.eco) { update(s.copy(eco = it)) }
+        if (s.eco) {
+            Text(
+                "スライドショーと秒表示を止め、時刻の更新を1分に1回、明るさを5%に固定します。写真や間隔の設定は消えず、モードをOFFにすると戻ります。",
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 20.sp,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            TextButton(onClick = onBatterySettings) { Text("端末の省電力設定を開く  ↗") }
+            Text("端末の省電力モードや画面の自動回転オフは、アプリからは変更できません。設定画面で合わせて有効にしてください。", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("画面の明るさ")
-            Text("${(s.brightness * 100).roundToInt()}%", color = Sand)
+            Text("${(engine.ecoBrightness(s.eco, s.brightness) * 100).roundToInt()}%", color = Sand)
         }
-        Slider(value = s.brightness, onValueChange = { update(s.copy(brightness = it)) }, valueRange = .05f..1f)
+        Slider(
+            value = s.brightness,
+            onValueChange = { update(s.copy(brightness = it)) },
+            valueRange = .05f..1f,
+            enabled = !s.eco,
+        )
         Text("表示中は自動ロックを停止します。秒をOFFにすると時刻の更新は1分に1回。画面をタップすると設定ボタンが現れます。", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
         Text(
             "長時間使う場合は明るさを下げてください。有機EL画面では同じ位置への固定表示で焼き付きが発生する場合があります。",
@@ -533,6 +581,7 @@ private fun SettingsScreen(
 @Composable private fun SettingSwitch(
     label: String,
     value: Boolean,
+    enabled: Boolean = true,
     change: (Boolean) -> Unit,
 ) {
     Row(
@@ -544,6 +593,7 @@ private fun SettingsScreen(
         Switch(
             checked = value,
             onCheckedChange = change,
+            enabled = enabled,
             modifier =
                 Modifier.semantics {
                     contentDescription =

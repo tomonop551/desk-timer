@@ -66,6 +66,17 @@ class ClockEngineTest {
     }
 
     @Test
+    fun ecoOverridesOnlyPresentationRules() {
+        assertEquals(0, engine.ecoMode(true, 1))
+        assertEquals(0, engine.ecoMode(true, 2))
+        assertEquals(2, engine.ecoMode(false, 2))
+        assertEquals(false, engine.ecoSeconds(true, true))
+        assertEquals(true, engine.ecoSeconds(false, true))
+        assertEquals(0.05f, engine.ecoBrightness(true, 0.9f))
+        assertEquals(0.9f, engine.ecoBrightness(false, 0.9f))
+    }
+
+    @Test
     fun independentDateComponents() {
         assertEquals("2026 / 09 / 21   月曜日", engine.date(2026, 9, 21, 1, true, true))
         assertEquals("日曜日", engine.date(2026, 9, 20, 7, false, true))
