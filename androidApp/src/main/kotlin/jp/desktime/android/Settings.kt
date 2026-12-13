@@ -18,6 +18,7 @@ internal data class Settings(
     val imageZoom: Float = 1f,
     val imagePanX: Float = 0f,
     val imagePanY: Float = 0f,
+    val slideIndex: Int = 0,
     val eco: Boolean = false, // 完全節約モード: 保存設定は壊さず表示上だけ上書きする
 ) {
     fun save(context: Context) {
@@ -38,6 +39,7 @@ internal data class Settings(
             .putFloat("imageZoom", imageZoom)
             .putFloat("imagePanX", imagePanX)
             .putFloat("imagePanY", imagePanY)
+            .putInt("slideIndex", slideIndex)
             .putBoolean("eco", eco)
             .apply()
     }
@@ -61,6 +63,7 @@ internal data class Settings(
                 p.getFloat("imageZoom", 1f).coerceIn(1f, 3f),
                 p.getFloat("imagePanX", 0f).coerceIn(-1f, 1f),
                 p.getFloat("imagePanY", 0f).coerceIn(-1f, 1f),
+                p.getInt("slideIndex", 0).coerceAtLeast(0),
                 p.getBoolean("eco", false),
             )
         }
