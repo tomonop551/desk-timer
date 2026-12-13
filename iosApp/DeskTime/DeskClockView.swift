@@ -170,13 +170,12 @@ struct DeskClockView: View {
                 HStack { Text("時計をドラッグして表示位置を調整").font(.caption).foregroundStyle(.secondary); Spacer(); Button("中央へ") { settings.x = 0.5; settings.y = 0.5 }.font(.caption) }
                 section("01", "背景")
                 if settings.eco {
-                    Text("節約中は時計のみ表示です。モードをOFFにすると保存済みの写真・スライドショーへ戻ります。").font(.caption).foregroundStyle(.secondary)
-                } else {
-                    HStack(spacing: 8) {
-                        modeButton("時計のみ", mode: 0) { settings.mode = 0 }
-                        modeButton("写真 1 枚", mode: 1) { showPhotoPicker = true }
-                        modeButton("スライドショー", mode: 2) { showFolderPicker = true }
-                    }
+                    Text("節約中はスライドショーが止まり、写真1枚か時計のみになります。「写真 1 枚」を選べば壁紙はそのまま使えます。OFFにすると保存済みの設定へ戻ります。").font(.caption).foregroundStyle(.secondary)
+                }
+                HStack(spacing: 8) {
+                    modeButton("時計のみ", mode: 0) { settings.mode = 0 }
+                    modeButton("写真 1 枚", mode: 1) { showPhotoPicker = true }
+                    modeButton("スライドショー", mode: 2) { showFolderPicker = true }.disabled(settings.eco)
                 }
                 if shown.mode != 0 {
                     Button(settings.mode == 1 ? "写真を選び直す" : "フォルダを選び直す  ·  \(photoCount) 枚") {
@@ -204,7 +203,7 @@ struct DeskClockView: View {
                 section("03", "常時表示")
                 Toggle("完全節約モード", isOn: $settings.eco)
                 if settings.eco {
-                    Text("スライドショーと秒表示を止め、時刻の更新を1分に1回、明るさを5%に固定します。写真や間隔の設定は消えず、モードをOFFにすると戻ります。").font(.caption).foregroundStyle(.secondary)
+                    Text("スライドショーと秒表示を止め、時刻の更新を1分に1回、明るさを5%に固定します。写真1枚の壁紙は節約中でも使えます。他の設定は消えず、モードをOFFにすると戻ります。").font(.caption).foregroundStyle(.secondary)
                     Button("設定アプリを開く  ↗") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }.font(.subheadline)

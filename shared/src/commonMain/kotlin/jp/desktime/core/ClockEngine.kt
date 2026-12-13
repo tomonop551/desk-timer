@@ -8,7 +8,13 @@ class ClockEngine {
     fun ecoMode(
         eco: Boolean,
         mode: Int,
-    ): Int = if (eco) 0 else mode
+    ): Int =
+        when {
+            !eco -> mode
+            // A single photo costs one decode and no timer, so eco keeps it. Folder slideshows stop entirely.
+            mode == 1 -> 1
+            else -> 0
+        }
 
     /** With eco on, seconds are forced off so the clock wakes once per minute instead of every second. */
     fun ecoSeconds(

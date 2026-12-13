@@ -426,20 +426,24 @@ private fun SettingsScreen(
                 } else {
                     "時計のみ"
                 }
-            Text("節約中は時計のみ表示です。モードをOFFにすると「$saved」と保存済みの写真へ戻ります。", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("時計のみ", "写真 1 枚", "スライドショー").forEachIndexed { mode, name ->
-                    FilterChip(selected = s.mode == mode, onClick = {
-                        if (mode == 0) {
-                            update(s.copy(mode = 0))
-                        } else if (mode == 1) {
-                            onImage()
-                        } else {
-                            onFolder()
-                        }
-                    }, label = { Text(name, fontSize = 12.sp) })
-                }
+            Text(
+                "節約中はスライドショーが止まり、写真1枚か時計のみになります。「写真 1 枚」を選べば壁紙はそのまま使えます。OFFにすると「$saved」へ戻ります。",
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 20.sp,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("時計のみ", "写真 1 枚", "スライドショー").forEachIndexed { mode, name ->
+                FilterChip(selected = shown.mode == mode, enabled = !(s.eco && mode == 2), onClick = {
+                    if (mode == 0) {
+                        update(s.copy(mode = 0))
+                    } else if (mode == 1) {
+                        onImage()
+                    } else {
+                        onFolder()
+                    }
+                }, label = { Text(name, fontSize = 12.sp) })
             }
         }
         if (shown.mode != 0) {
@@ -495,7 +499,7 @@ private fun SettingsScreen(
         SettingSwitch("完全節約モード", s.eco) { update(s.copy(eco = it)) }
         if (s.eco) {
             Text(
-                "スライドショーと秒表示を止め、時刻の更新を1分に1回、明るさを5%に固定します。写真や間隔の設定は消えず、モードをOFFにすると戻ります。",
+                "スライドショーと秒表示を止め、時刻の更新を1分に1回、明るさを5%に固定します。写真1枚の壁紙は節約中でも使えます。他の設定は消えず、モードをOFFにすると戻ります。",
                 color = Muted,
                 fontSize = 12.sp,
                 lineHeight = 20.sp,

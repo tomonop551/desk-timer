@@ -67,8 +67,9 @@ class ClockEngineTest {
 
     @Test
     fun ecoOverridesOnlyPresentationRules() {
-        assertEquals(0, engine.ecoMode(true, 1))
+        assertEquals(1, engine.ecoMode(true, 1))
         assertEquals(0, engine.ecoMode(true, 2))
+        assertEquals(0, engine.ecoMode(true, 0))
         assertEquals(2, engine.ecoMode(false, 2))
         assertEquals(false, engine.ecoSeconds(true, true))
         assertEquals(true, engine.ecoSeconds(false, true))
