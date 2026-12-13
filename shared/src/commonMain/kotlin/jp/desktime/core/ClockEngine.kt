@@ -4,6 +4,29 @@ package jp.desktime.core
 class ClockEngine {
     fun intervalSeconds(value: Int): Int = value.coerceIn(1, 3600)
 
+    /** Eco mode is a display override, never a rewrite of saved settings, so turning it off restores everything. */
+    fun ecoMode(
+        eco: Boolean,
+        mode: Int,
+    ): Int =
+        when {
+            !eco -> mode
+            // A single photo costs one decode and no timer, so eco keeps it. Folder slideshows stop entirely.
+            mode == 1 -> 1
+            else -> 0
+        }
+
+    /** With eco on, seconds are forced off so the clock wakes once per minute instead of every second. */
+    fun ecoSeconds(
+        eco: Boolean,
+        seconds: Boolean,
+    ): Boolean = !eco && seconds
+
+    fun ecoBrightness(
+        eco: Boolean,
+        brightness: Float,
+    ): Float = if (eco) 0.05f else brightness
+
     fun coordinate(value: Double): Double = if (value.isFinite()) value.coerceIn(0.0, 1.0) else 0.5
 
     fun delayToNextTick(
