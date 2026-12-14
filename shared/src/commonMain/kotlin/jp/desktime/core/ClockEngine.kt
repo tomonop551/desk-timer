@@ -29,6 +29,37 @@ class ClockEngine {
 
     fun coordinate(value: Double): Double = if (value.isFinite()) value.coerceIn(0.0, 1.0) else 0.5
 
+    /**
+     * Burn-in mitigation: a slow creep of at most [BURN_IN_AMPLITUDE_DP] dp around the saved position, so no lit
+     * pixel sits still for hours. The offset is a function of the wall clock only, and callers add it to the drawing
+     * position — the saved drag position is never rewritten, and OFF always means exactly zero.
+     * X and Y are separate scalars instead of a pair so Swift gets plain floats.
+     */
+    fun burnInOffsetX(
+        enabled: Boolean,
+        elapsedMinutes: Long,
+    ): Float = burnInOffset(enabled, elapsedMinutes, phase = 0)
+
+    fun burnInOffsetY(
+        enabled: Boolean,
+        elapsedMinutes: Long,
+    ): Float = burnInOffset(enabled, elapsedMinutes, phase = 1)
+
+    /** Four steps of [BURN_IN_STEP_MINUTES] each: 0 → +A → 0 → -A, then it wraps. Y runs the same cycle one step ahead. */
+    private fun burnInOffset(
+        enabled: Boolean,
+        elapsedMinutes: Long,
+        phase: Int,
+    ): Float {
+        if (!enabled) return 0f
+        return when ((elapsedMinutes.floorDiv(BURN_IN_STEP_MINUTES) + phase).mod(BURN_IN_STEPS)) {
+            1 -> BURN_IN_AMPLITUDE_DP
+            2 -> 0f
+            3 -> -BURN_IN_AMPLITUDE_DP
+            else -> 0f
+        }
+    }
+
     fun delayToNextTick(
         epochMillis: Long,
         showSeconds: Boolean,
@@ -84,5 +115,14 @@ class ClockEngine {
         val date = if (showDate) "$year / ${month.toString().padStart(2, '0')} / ${day.toString().padStart(2, '0')}" else ""
         val week = if (showWeekday) listOf("月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日")[(weekday - 1).mod(7)] else ""
         return listOf(date, week).filter { it.isNotEmpty() }.joinToString("   ")
+    }
+
+    private companion object {
+        /** Three minutes per step is slow enough to stay invisible, fast enough to protect the panel. */
+        const val BURN_IN_STEP_MINUTES = 3L
+
+        /** A 12-minute round trip with at most this much movement, which fits inside any sane margin. */
+        const val BURN_IN_AMPLITUDE_DP = 6f
+        const val BURN_IN_STEPS = 4
     }
 }

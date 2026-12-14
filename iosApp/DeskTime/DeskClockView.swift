@@ -33,6 +33,15 @@ struct DeskClockView: View {
     }
     private var photoKey: String { "\(active)-\(ecoMode)-\(settings.interval)-\(settings.photoRevision)-\(settings.folderBookmark?.hashValue ?? 0)" }
     private var intervalValid: Bool { Int(intervalText).map { (1...3600).contains($0) } ?? false }
+    // 焼き付き防止。位置は時刻だけで決まり、ドラッグした x / y の保存値には触らない。
+    private var burnInDrift: CGSize {
+        guard settings.burnIn else { return .zero }
+        let minutes = Int64(now.timeIntervalSince1970 / 60)
+        return CGSize(
+            width: CGFloat(clockEngine.burnInOffsetX(enabled: true, elapsedMinutes: minutes)),
+            height: CGFloat(clockEngine.burnInOffsetY(enabled: true, elapsedMinutes: minutes))
+        )
+    }
 
     var body: some View {
         ZStack {
@@ -154,7 +163,7 @@ struct DeskClockView: View {
                     Color.black.opacity(0.27)
                 }
                 ClockLabel(settings: shown, now: now, editable: editable, available: geometry.size)
-                    .modifier(ClockPosition(x: $settings.x, y: $settings.y, available: geometry.size, editable: editable))
+                    .modifier(ClockPosition(x: $settings.x, y: $settings.y, available: geometry.size, editable: editable, drift: editable ? .zero : burnInDrift))
             }.coordinateSpace(name: "clockFace")
         }
         .clipShape(RoundedRectangle(cornerRadius: editable ? 20 : 0))
@@ -211,10 +220,12 @@ struct DeskClockView: View {
                     }.font(.subheadline)
                     Text("iOSの省電力モードはアプリから変更できません。設定アプリの「バッテリー」で有効にしてください。").font(.caption).foregroundStyle(.secondary)
                 }
+                Toggle("焼き付き防止（表示位置を微移動）", isOn: $settings.burnIn)
+                Text("数分ごとに時計を数dpずつ動かし、同じ画素に長時間固定表示しないようにします。位置は描画時だけずらすため、ドラッグした位置の保存値は変わりません。").font(.caption).foregroundStyle(.secondary)
                 HStack { Text("画面の明るさ"); Spacer(); Text("\(Int(ecoBrightness * 100))%").foregroundStyle(sand) }
                 Slider(value: $settings.brightness, in: 0.05...1).disabled(settings.eco)
                 Text("表示中は自動ロックを停止します。秒をOFFにすると時刻の更新は1分に1回。画面をタップすると設定ボタンが現れます。").font(.caption).foregroundStyle(.secondary)
-                Text("長時間使う場合は明るさを下げてください。有機EL画面では同じ位置への固定表示で焼き付きが発生する場合があります。").font(.caption).foregroundStyle(.secondary)
+                Text("長時間使う場合は明るさを下げてください。有機EL画面では同じ位置への固定表示で焼き付きが発生する場合があります。「焼き付き防止」をONにすると、数分ごとに表示位置が数dpずつ動きます。").font(.caption).foregroundStyle(.secondary)
             }.padding(24).frame(maxWidth: 720)
         }.scrollDismissesKeyboard(.interactively)
     }
@@ -257,12 +268,15 @@ private struct ClockPosition: ViewModifier {
     @Binding var y: Double
     let available: CGSize
     let editable: Bool
+    var drift: CGSize = .zero
     @State private var size: CGSize = .zero
     @State private var dragStart: CGPoint?
     func body(content: Content) -> some View {
-        content
+        let maxX = max(0, available.width - size.width)
+        let maxY = max(0, available.height - size.height)
+        return content
             .background(GeometryReader { proxy in Color.clear.onAppear { size = proxy.size }.onChange(of: proxy.size) { size = $0 } })
-            .offset(x: max(0, available.width - size.width) * x, y: max(0, available.height - size.height) * y)
+            .offset(x: min(maxX, max(0, maxX * x + drift.width)), y: min(maxY, max(0, maxY * y + drift.height)))
             .gesture(DragGesture(coordinateSpace: .named("clockFace")).onChanged { value in
                 guard editable else { return }
                 if dragStart == nil { dragStart = CGPoint(x: x, y: y) }
