@@ -2,6 +2,7 @@ package jp.desktime.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ClockEngineTest {
     private val engine = ClockEngine()
@@ -92,5 +93,48 @@ class ClockEngineTest {
         assertEquals("", engine.date(2026, 9, 20, 7, false, false))
         assertEquals("2026 / 01 / 01", engine.date(2026, 1, 1, 1, true, false))
         assertEquals("月曜日", engine.date(2026, 9, 28, 8, false, true))
+    }
+
+    @Test
+    fun burnInOffsetIsExactlyZeroWhenDisabled() {
+        listOf(0L, 1L, 2L, 3L, 5L, 47L, 1_000_000L, -1L, -7L).forEach { minutes ->
+            assertEquals(0f, engine.burnInOffsetX(false, minutes))
+            assertEquals(0f, engine.burnInOffsetY(false, minutes))
+        }
+    }
+
+    @Test
+    fun burnInOffsetMovesInThreeMinuteStepsAndWraps() {
+        // X walks 0 → +6 → 0 → -6 while Y runs the same cycle one step ahead, so the clock never moves on one axis only.
+        assertEquals(0f, engine.burnInOffsetX(true, 0))
+        assertEquals(6f, engine.burnInOffsetY(true, 0))
+        assertEquals(6f, engine.burnInOffsetX(true, 3))
+        assertEquals(0f, engine.burnInOffsetY(true, 3))
+        assertEquals(6f, engine.burnInOffsetX(true, 5))
+        assertEquals(0f, engine.burnInOffsetX(true, 6))
+        assertEquals(-6f, engine.burnInOffsetY(true, 6))
+        assertEquals(-6f, engine.burnInOffsetX(true, 9))
+        assertEquals(0f, engine.burnInOffsetY(true, 9))
+        assertEquals(-6f, engine.burnInOffsetX(true, -1))
+        assertEquals(0f, engine.burnInOffsetY(true, -1))
+        for (minute in 0L until 12L) {
+            assertEquals(engine.burnInOffsetX(true, minute), engine.burnInOffsetX(true, minute + 12))
+            assertEquals(engine.burnInOffsetY(true, minute), engine.burnInOffsetY(true, minute + 12))
+        }
+    }
+
+    @Test
+    fun burnInOffsetNeverLeavesItsRange() {
+        val seen = mutableSetOf<Float>()
+        for (minutes in -1_000L..100_000L) {
+            val x = engine.burnInOffsetX(true, minutes)
+            val y = engine.burnInOffsetY(true, minutes)
+            assertTrue(x in -6f..6f, "x=$x at ${minutes}min")
+            assertTrue(y in -6f..6f, "y=$y at ${minutes}min")
+            seen += x
+            seen += y
+        }
+        // Only these three values ever occur, so the offset stays inside a 12dp box in every direction.
+        assertEquals(setOf(-6f, 0f, 6f), seen)
     }
 }

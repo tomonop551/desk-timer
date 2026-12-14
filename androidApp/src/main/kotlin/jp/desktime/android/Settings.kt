@@ -20,6 +20,7 @@ internal data class Settings(
     val imagePanY: Float = 0f,
     val slideIndex: Int = 0,
     val eco: Boolean = false, // 完全節約モード: 保存設定は壊さず表示上だけ上書きする
+    val burnIn: Boolean = false, // 焼き付き防止: 描画時だけ位置をずらし、x / y の保存値は変えない
 ) {
     fun save(context: Context) {
         context
@@ -41,6 +42,7 @@ internal data class Settings(
             .putFloat("imagePanY", imagePanY)
             .putInt("slideIndex", slideIndex)
             .putBoolean("eco", eco)
+            .putBoolean("burnIn", burnIn)
             .apply()
     }
 
@@ -65,6 +67,7 @@ internal data class Settings(
                 p.getFloat("imagePanY", 0f).coerceIn(-1f, 1f),
                 p.getInt("slideIndex", 0).coerceAtLeast(0),
                 p.getBoolean("eco", false),
+                p.getBoolean("burnIn", false),
             )
         }
     }

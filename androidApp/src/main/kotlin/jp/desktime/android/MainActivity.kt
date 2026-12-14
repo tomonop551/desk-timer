@@ -331,18 +331,17 @@ private fun ClockFace(
             (maxWidth.value / (if (settings.seconds) 5.5f else 4f) * settings.size).coerceAtMost(
                 minOf(fit, if (editable) 66f else 220f),
             )
+        // 焼き付き防止は描画位置にだけ効かせる。ドラッグ中のプレビューでは動かさず、x / y の保存値は触らない。
+        val drift = settings.burnIn && !editable
+        val minutes = time.toEpochSecond() / 60
         Column(
             Modifier
                 .offset {
+                    val maxX = (widthPx - clockSize.width).coerceAtLeast(0f).toDouble()
+                    val maxY = (heightPx - clockSize.height).coerceAtLeast(0f).toDouble()
                     IntOffset(
-                        ((widthPx - clockSize.width).coerceAtLeast(0f) * settings.x).roundToInt(),
-                        (
-                            (
-                                heightPx -
-                                    clockSize.height
-                            ).coerceAtLeast(0f) *
-                                settings.y
-                        ).roundToInt(),
+                        (maxX * settings.x + engine.burnInOffsetX(drift, minutes).dp.toPx()).coerceIn(0.0, maxX).roundToInt(),
+                        (maxY * settings.y + engine.burnInOffsetY(drift, minutes).dp.toPx()).coerceIn(0.0, maxY).roundToInt(),
                     )
                 }.then(drag)
                 .onSizeChanged { clockSize = it }
@@ -509,6 +508,14 @@ private fun SettingsScreen(
             TextButton(onClick = onBatterySettings) { Text("端末の省電力設定を開く  ↗") }
             Text("端末の省電力モードや画面の自動回転オフは、アプリからは変更できません。設定画面で合わせて有効にしてください。", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
         }
+        SettingSwitch("焼き付き防止（表示位置を微移動）", s.burnIn) { update(s.copy(burnIn = it)) }
+        Text(
+            "数分ごとに時計を数dpずつ動かし、同じ画素に長時間固定表示しないようにします。位置は描画時だけずらすため、ドラッグした位置の保存値は変わりません。",
+            color = Muted,
+            fontSize = 12.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("画面の明るさ")
             Text("${(engine.ecoBrightness(s.eco, s.brightness) * 100).roundToInt()}%", color = Sand)
@@ -521,7 +528,7 @@ private fun SettingsScreen(
         )
         Text("表示中は自動ロックを停止します。秒をOFFにすると時刻の更新は1分に1回。画面をタップすると設定ボタンが現れます。", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
         Text(
-            "長時間使う場合は明るさを下げてください。有機EL画面では同じ位置への固定表示で焼き付きが発生する場合があります。",
+            "長時間使う場合は明るさを下げてください。有機EL画面では同じ位置への固定表示で焼き付きが発生する場合があります。「焼き付き防止」をONにすると、数分ごとに表示位置が数dpずつ動きます。",
             color = Muted,
             fontSize = 12.sp,
             lineHeight = 20.sp,
