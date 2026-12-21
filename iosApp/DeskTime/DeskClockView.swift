@@ -150,8 +150,16 @@ struct DeskClockView: View {
             ZStack(alignment: .topLeading) {
                 Color.black
                 if let photo, shown.mode != 0 {
-                    Image(uiImage: photo).resizable().scaledToFill().frame(width: geometry.size.width, height: geometry.size.height).clipped()
-                    Color.black.opacity(0.27)
+                    PhotoLayer(
+                        photo: photo,
+                        zoom: $settings.imageZoom,
+                        panX: $settings.imagePanX,
+                        panY: $settings.imagePanY,
+                        size: geometry.size,
+                        editable: editable
+                    )
+                    // タッチを写真レイヤーのジェスチャーへ通す。
+                    Color.black.opacity(0.27).allowsHitTesting(false)
                 }
                 ClockLabel(settings: shown, now: now, editable: editable, available: geometry.size)
                     .modifier(ClockPosition(x: $settings.x, y: $settings.y, available: geometry.size, editable: editable))
@@ -183,7 +191,17 @@ struct DeskClockView: View {
                     Button(settings.mode == 1 ? "写真を選び直す" : "フォルダを選び直す  ·  \(photoCount) 枚") {
                         if settings.mode == 1 { showPhotoPicker = true } else { showFolderPicker = true }
                     }.font(.subheadline)
-                    Text("写真は画面に合わせてトリミングされます。").font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        Text("拡大率").font(.caption).foregroundStyle(.secondary)
+                        Slider(value: $settings.imageZoom, in: 1...3)
+                        Text("\(Int((settings.imageZoom * 100).rounded()))%").font(.caption).foregroundStyle(sand)
+                        Button("リセット") {
+                            settings.imageZoom = 1
+                            settings.imagePanX = 0
+                            settings.imagePanY = 0
+                        }.font(.caption)
+                    }
+                    Text("写真は画面いっぱいに表示し、プレビューをドラッグ・ピンチ、またはスライダーで見せたい範囲を調整できます。").font(.caption).foregroundStyle(.secondary)
                 }
                 if shown.mode == 2 {
                     HStack {
@@ -270,5 +288,82 @@ private struct ClockPosition: ViewModifier {
                 x = clockEngine.coordinate(value: start.x + value.translation.width / max(1, available.width - size.width))
                 y = clockEngine.coordinate(value: start.y + value.translation.height / max(1, available.height - size.height))
             }.onEnded { _ in dragStart = nil }, including: editable ? .all : .none)
+    }
+}
+
+private struct PhotoLayer: View {
+    let photo: UIImage
+    @Binding var zoom: Double
+    @Binding var panX: Double
+    @Binding var panY: Double
+    let size: CGSize
+    let editable: Bool
+    @State private var dragBase: PhotoBase?
+    @State private var pinchBase: PhotoBase?
+
+    private struct PhotoBase {
+        let zoom: Double
+        let panX: Double
+        let panY: Double
+    }
+
+    var body: some View {
+        let transform = clockEngine.photoTransform(
+            imageWidth: Float(photo.size.width),
+            imageHeight: Float(photo.size.height),
+            viewWidth: Float(size.width),
+            viewHeight: Float(size.height),
+            zoom: Float(zoom),
+            panX: Float(panX),
+            panY: Float(panY)
+        )
+        Image(uiImage: photo)
+            .resizable()
+            .scaledToFill()
+            .frame(width: size.width, height: size.height)
+            .scaleEffect(CGFloat(transform.scale))
+            .offset(x: CGFloat(transform.tx), y: CGFloat(transform.ty))
+            .clipped()
+            .contentShape(Rectangle())
+            .simultaneousGesture(dragGesture, including: editable ? .all : .none)
+            .simultaneousGesture(pinchGesture, including: editable ? .all : .none)
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture()
+            .onChanged { value in
+                let base = dragBase ?? PhotoBase(zoom: zoom, panX: panX, panY: panY)
+                if dragBase == nil { dragBase = base }
+                update(base, zoomChange: 1, dragX: Float(value.translation.width), dragY: Float(value.translation.height))
+            }
+            .onEnded { _ in dragBase = nil }
+    }
+
+    private var pinchGesture: some Gesture {
+        MagnificationGesture()
+            .onChanged { value in
+                let base = pinchBase ?? PhotoBase(zoom: zoom, panX: panX, panY: panY)
+                if pinchBase == nil { pinchBase = base }
+                update(base, zoomChange: Float(value), dragX: 0, dragY: 0)
+            }
+            .onEnded { _ in pinchBase = nil }
+    }
+
+    private func update(_ base: PhotoBase, zoomChange: Float, dragX: Float, dragY: Float) {
+        let next = clockEngine.photoGesture(
+            imageWidth: Float(photo.size.width),
+            imageHeight: Float(photo.size.height),
+            viewWidth: Float(size.width),
+            viewHeight: Float(size.height),
+            zoom: Float(base.zoom),
+            panX: Float(base.panX),
+            panY: Float(base.panY),
+            zoomChange: zoomChange,
+            dragX: dragX,
+            dragY: dragY
+        )
+        zoom = Double(next.zoom)
+        panX = Double(next.panX)
+        panY = Double(next.panY)
     }
 }
