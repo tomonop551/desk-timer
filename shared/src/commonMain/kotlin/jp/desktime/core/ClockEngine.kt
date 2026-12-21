@@ -1,8 +1,73 @@
 package jp.desktime.core
 
+data class PhotoTransform(
+    val scale: Float,
+    val tx: Float,
+    val ty: Float,
+)
+
+data class PhotoState(
+    val zoom: Float,
+    val panX: Float,
+    val panY: Float,
+)
+
 /** All scheduling and presentation rules shared by Android and iOS. No polling or I/O. */
 class ClockEngine {
     fun intervalSeconds(value: Int): Int = value.coerceIn(1, 3600)
+
+    fun imageZoom(value: Float): Float = if (value.isFinite()) value.coerceIn(1f, 3f) else 1f
+
+    fun imagePan(value: Float): Float = if (value.isFinite()) value.coerceIn(-1f, 1f) else 0f
+
+    /**
+     * Crop-fill base scale plus zoom and translation for a photo.
+     * Pan is normalized, so ±1 reaches the photo edge at the current zoom.
+     */
+    fun photoTransform(
+        imageWidth: Float,
+        imageHeight: Float,
+        viewWidth: Float,
+        viewHeight: Float,
+        zoom: Float,
+        panX: Float,
+        panY: Float,
+    ): PhotoTransform {
+        if (!positive(imageWidth, imageHeight, viewWidth, viewHeight)) return PhotoTransform(1f, 0f, 0f)
+        val scale = imageZoom(zoom)
+        val full = maxOf(viewWidth / imageWidth, viewHeight / imageHeight) * scale
+        val tx = imagePan(panX) * ((imageWidth * full - viewWidth) / 2f).coerceAtLeast(0f)
+        val ty = imagePan(panY) * ((imageHeight * full - viewHeight) / 2f).coerceAtLeast(0f)
+        return PhotoTransform(scale, tx, ty)
+    }
+
+    /** One gesture step: zoomChange multiplies the current zoom and drag is in view pixels. */
+    fun photoGesture(
+        imageWidth: Float,
+        imageHeight: Float,
+        viewWidth: Float,
+        viewHeight: Float,
+        zoom: Float,
+        panX: Float,
+        panY: Float,
+        zoomChange: Float,
+        dragX: Float,
+        dragY: Float,
+    ): PhotoState {
+        val change = if (zoomChange.isFinite() && zoomChange > 0f) zoomChange else 1f
+        val nextZoom = imageZoom(imageZoom(zoom) * change)
+        if (!positive(imageWidth, imageHeight, viewWidth, viewHeight)) return PhotoState(nextZoom, 0f, 0f)
+        val full = maxOf(viewWidth / imageWidth, viewHeight / imageHeight) * nextZoom
+        val maxTx = ((imageWidth * full - viewWidth) / 2f).coerceAtLeast(0f)
+        val maxTy = ((imageHeight * full - viewHeight) / 2f).coerceAtLeast(0f)
+        val dx = if (dragX.isFinite()) dragX else 0f
+        val dy = if (dragY.isFinite()) dragY else 0f
+        val nextPanX = if (maxTx > 0f) imagePan(imagePan(panX) + dx / maxTx) else 0f
+        val nextPanY = if (maxTy > 0f) imagePan(imagePan(panY) + dy / maxTy) else 0f
+        return PhotoState(nextZoom, nextPanX, nextPanY)
+    }
+
+    private fun positive(vararg sizes: Float): Boolean = sizes.all { it > 0f && it.isFinite() }
 
     /** Eco mode is a display override, never a rewrite of saved settings, so turning it off restores everything. */
     fun ecoMode(

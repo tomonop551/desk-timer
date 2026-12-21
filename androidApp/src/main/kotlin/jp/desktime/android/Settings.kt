@@ -60,9 +60,9 @@ internal data class Settings(
                 engine.coordinate(p.getFloat("y", .5f).toDouble()),
                 p.getFloat("size", 1f).coerceIn(.5f, 1.5f),
                 p.getFloat("brightness", .35f).coerceIn(.05f, 1f),
-                p.getFloat("imageZoom", 1f).coerceIn(1f, 3f),
-                p.getFloat("imagePanX", 0f).coerceIn(-1f, 1f),
-                p.getFloat("imagePanY", 0f).coerceIn(-1f, 1f),
+                engine.imageZoom(p.getFloat("imageZoom", 1f)),
+                engine.imagePan(p.getFloat("imagePanX", 0f)),
+                engine.imagePan(p.getFloat("imagePanY", 0f)),
                 p.getInt("slideIndex", 0).coerceAtLeast(0),
                 p.getBoolean("eco", false),
             )

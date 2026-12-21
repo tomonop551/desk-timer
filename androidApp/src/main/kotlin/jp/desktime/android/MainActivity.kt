@@ -57,22 +57,6 @@ private val Sand = Color(0xFFE3CBA5)
 private val Muted = Color(0xFF9CA3A1)
 private val engine = ClockEngine()
 
-private fun photoTransform(
-    imgW: Int,
-    imgH: Int,
-    viewW: Float,
-    viewH: Float,
-    zoom: Float,
-    panX: Float,
-    panY: Float,
-): Triple<Float, Float, Float> {
-    val base = maxOf(viewW / imgW, viewH / imgH)
-    val full = base * zoom
-    val tx = panX * ((imgW * full - viewW) / 2f).coerceAtLeast(0f)
-    val ty = panY * ((imgH * full - viewH) / 2f).coerceAtLeast(0f)
-    return Triple(zoom, tx, ty)
-}
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -285,10 +269,10 @@ private fun ClockFace(
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()
         if (photo != null && settings.mode != 0) {
-            val (scale, tx, ty) =
-                photoTransform(
-                    photo.width,
-                    photo.height,
+            val transform =
+                engine.photoTransform(
+                    photo.width.toFloat(),
+                    photo.height.toFloat(),
                     widthPx,
                     heightPx,
                     settings.imageZoom,
@@ -299,10 +283,10 @@ private fun ClockFace(
                 photo,
                 null,
                 Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = tx
-                    translationY = ty
+                    scaleX = transform.scale
+                    scaleY = transform.scale
+                    translationX = transform.tx
+                    translationY = transform.ty
                 },
                 contentScale = ContentScale.Crop,
             )
@@ -542,9 +526,8 @@ private fun SettingsScreen(
         if (photo != null) {
             val imgW = photo.width
             val imgH = photo.height
-            val base = maxOf(viewW / imgW, viewH / imgH)
             val current by rememberUpdatedState(s)
-            val (scale, tx, ty) = photoTransform(imgW, imgH, viewW, viewH, s.imageZoom, s.imagePanX, s.imagePanY)
+            val transform = engine.photoTransform(imgW.toFloat(), imgH.toFloat(), viewW, viewH, s.imageZoom, s.imagePanX, s.imagePanY)
             Image(
                 photo,
                 null,
@@ -552,19 +535,27 @@ private fun SettingsScreen(
                     .fillMaxSize()
                     .pointerInput(imgW, imgH, viewW, viewH) {
                         detectTransformGestures { _, pan, zoomChange, _ ->
-                            val newZoom = (current.imageZoom * zoomChange).coerceIn(1f, 3f)
-                            val full = base * newZoom
-                            val maxTx = (imgW * full - viewW) / 2f
-                            val maxTy = (imgH * full - viewH) / 2f
-                            val newX = if (maxTx > 0f) (current.imagePanX + pan.x / maxTx).coerceIn(-1f, 1f) else 0f
-                            val newY = if (maxTy > 0f) (current.imagePanY + pan.y / maxTy).coerceIn(-1f, 1f) else 0f
-                            update(current.copy(imageZoom = newZoom, imagePanX = newX, imagePanY = newY))
+                            val base = current
+                            val next =
+                                engine.photoGesture(
+                                    imgW.toFloat(),
+                                    imgH.toFloat(),
+                                    viewW,
+                                    viewH,
+                                    base.imageZoom,
+                                    base.imagePanX,
+                                    base.imagePanY,
+                                    zoomChange,
+                                    pan.x,
+                                    pan.y,
+                                )
+                            update(base.copy(imageZoom = next.zoom, imagePanX = next.panX, imagePanY = next.panY))
                         }
                     }.graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = tx
-                        translationY = ty
+                        scaleX = transform.scale
+                        scaleY = transform.scale
+                        translationX = transform.tx
+                        translationY = transform.ty
                     },
                 contentScale = ContentScale.Crop,
             )

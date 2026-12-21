@@ -14,14 +14,18 @@ struct ClockSettings: Codable, Hashable {
     var y = 0.5
     var size = 1.0
     var brightness = 0.35
+    var imageZoom = 1.0
+    var imagePanX = 0.0
+    var imagePanY = 0.0
     var eco = false // 完全節約モード: 保存設定は壊さず表示上だけ上書きする
     var folderBookmark: Data?
     var photoRevision = 0
     var slideIndex = 0
 
-    // eco と slideIndex は後から加えたキーのため、古い保存データでは欠落する。既定値で救済する。
+    // eco・slideIndex・画像の拡大率/位置は後から加えたキーのため、古い保存データでは欠落する。既定値で救済する。
     private enum CodingKeys: String, CodingKey {
         case mode, use24, seconds, date, weekday, interval, x, y, size, brightness, eco, folderBookmark, photoRevision, slideIndex
+        case imageZoom, imagePanX, imagePanY
     }
     init() {}
     init(from decoder: Decoder) throws {
@@ -36,6 +40,9 @@ struct ClockSettings: Codable, Hashable {
         y = try c.decodeIfPresent(Double.self, forKey: .y) ?? 0.5
         size = try c.decodeIfPresent(Double.self, forKey: .size) ?? 1.0
         brightness = try c.decodeIfPresent(Double.self, forKey: .brightness) ?? 0.35
+        imageZoom = try c.decodeIfPresent(Double.self, forKey: .imageZoom) ?? 1.0
+        imagePanX = try c.decodeIfPresent(Double.self, forKey: .imagePanX) ?? 0.0
+        imagePanY = try c.decodeIfPresent(Double.self, forKey: .imagePanY) ?? 0.0
         eco = try c.decodeIfPresent(Bool.self, forKey: .eco) ?? false
         folderBookmark = try c.decodeIfPresent(Data.self, forKey: .folderBookmark)
         photoRevision = try c.decodeIfPresent(Int.self, forKey: .photoRevision) ?? 0
@@ -50,6 +57,9 @@ struct ClockSettings: Codable, Hashable {
         value.y = clockEngine.coordinate(value: value.y)
         value.size = min(1.5, max(0.5, value.size))
         value.brightness = min(1, max(0.05, value.brightness))
+        value.imageZoom = Double(clockEngine.imageZoom(value: Float(value.imageZoom)))
+        value.imagePanX = Double(clockEngine.imagePan(value: Float(value.imagePanX)))
+        value.imagePanY = Double(clockEngine.imagePan(value: Float(value.imagePanY)))
         value.slideIndex = max(0, value.slideIndex)
         return value
     }
