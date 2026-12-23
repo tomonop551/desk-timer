@@ -55,10 +55,12 @@ Build Phase が `scripts/build-ios-framework.sh` を通してKotlin共通フレ�
 
 ```sh
 xcodebuild -project iosApp/DeskTime.xcodeproj -scheme DeskTime \
-  -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+  -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
 ```
 
 この開発環境にはXcode本体がないため、**iOSのコンパイル・リンク・実機動作は未検証**です。Swift構文とplist / Xcodeプロジェクト形式は検証しています。App Store配布には署名・アイコン・配布設定も必要です。
+
+push・PR ごとの GitHub Actions CI（`.github/workflows/ci.yml` の `ios` ジョブ、macOS ランナー）が、`:shared:iosSimulatorArm64Test` と上記の `xcodebuild` によるシミュレータ向け `iosApp` ビルドを実行して iOS のビルドを確認します。iOS の UI テスト・実機向けの署名付きビルドは対象外です。
 
 ## ライセンス
 
