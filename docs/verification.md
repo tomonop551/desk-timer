@@ -6,7 +6,10 @@
 
 共通テストは0時・12時の表記、秒・分境界の待機時間、スライド巡回と保存位置の丸め、位置・秒数の境界、日付・曜日の独立表示を確認します。
 `ktlintCheck` はフォーマット(Kotlin公式スタイル+`.editorconfig`の例外)の検査です。修正には `./gradlew ktlintFormat` を使います。
-GitHub Actions(`.github/workflows/ci.yml`)がpush・PRごとに同じ検証を実行します。
+GitHub Actions(`.github/workflows/ci.yml`)がpush・PRごとに次の2ジョブを実行します。
+
+- `kotlin`(ubuntu-latest): 上記の `./gradlew :shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug ktlintCheck` と同じ検証。
+- `ios`(macos-15、timeout 45分): `./gradlew :shared:iosSimulatorArm64Test` と、シミュレータ向けの `iosApp` ビルド(`xcodebuild -project iosApp/DeskTime.xcodeproj -scheme DeskTime -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build`)。`ARCHS=arm64` は Apple Silicon シミュレータ向けのみを対象にし、Gradle に無い `iosX64` を Xcode が要求するのを防ぎます。共通テストを iOS シミュレータ用バイナリで実行し、Xcode の Build Phase で生成した Kotlin フレームワークと SwiftUI アプリのリンクまで確認します。実機向け・署名付きビルド、iOS の UI テスト、`iosArm64Test` は対象外です。
 
 ## 実機の受け入れ確認（両OS）
 
