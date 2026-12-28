@@ -31,7 +31,7 @@ struct DeskClockView: View {
         value.seconds = ecoSeconds
         return value
     }
-    private var photoKey: String { "\(active)-\(ecoMode)-\(settings.interval)-\(settings.photoRevision)-\(settings.folderBookmark?.hashValue ?? 0)" }
+    private var photoKey: String { "\(active)-\(ecoMode)-\(settings.interval)-\(settings.photoRevision)-\(settings.folderBookmark?.hashValue ?? 0)-\(settings.shuffle)" }
     private var intervalValid: Bool { Int(intervalText).map { (1...3600).contains($0) } ?? false }
 
     var body: some View {
@@ -127,10 +127,11 @@ struct DeskClockView: View {
             let files = try await PhotoLibrary.shared.files(selection)
             try Task.checkCancellation()
             photoCount = files.count
-            var index = Int(clockEngine.slideIndex(saved: Int32(selection.slideIndex), count: Int32(files.count)))
+            var position = Int(clockEngine.slideIndex(saved: Int32(selection.slideIndex), count: Int32(files.count)))
             while !Task.isCancelled {
+                let file = Int(clockEngine.slideFile(position: Int32(position), count: Int32(files.count), seed: Int32(clamping: selection.shuffleSeed), shuffle: selection.shuffle))
                 do {
-                    let next = try await PhotoLibrary.shared.image(files[index], bookmark: selection.mode == 2 ? selection.folderBookmark : nil)
+                    let next = try await PhotoLibrary.shared.image(files[file], bookmark: selection.mode == 2 ? selection.folderBookmark : nil)
                     try Task.checkCancellation()
                     photo = next
                     error = nil
@@ -138,8 +139,8 @@ struct DeskClockView: View {
                 catch { photo = nil; self.error = error.localizedDescription }
                 guard files.count > 1 else { return }
                 try await Task.sleep(nanoseconds: UInt64(selection.interval) * 1_000_000_000)
-                index = Int(clockEngine.nextSlide(index: Int32(index), count: Int32(files.count)))
-                settings.slideIndex = index
+                position = Int(clockEngine.nextSlide(index: Int32(position), count: Int32(files.count)))
+                settings.slideIndex = position
             }
         } catch is CancellationError { }
         catch { self.error = error.localizedDescription }
@@ -192,7 +193,14 @@ struct DeskClockView: View {
                             .onChange(of: intervalText) { text in if let value = Int(text), (1...3600).contains(value) { settings.interval = value } }
                         Text("秒")
                     }
-                    Text("1〜3,600 秒 · ファイル名順に繰り返します").font(.caption).foregroundStyle(intervalValid ? Color.secondary : Color.red)
+                    Text(settings.shuffle ? "1〜3,600 秒 · シャッフルした並びで繰り返します" : "1〜3,600 秒 · ファイル名順に繰り返します").font(.caption).foregroundStyle(intervalValid ? Color.secondary : Color.red)
+                    Toggle("シャッフル（ランダム表示）", isOn: Binding(get: { settings.shuffle }, set: { on in
+                        settings.shuffle = on
+                        if on { settings.shuffleSeed = Int(Int32.random(in: Int32.min...Int32.max)) }
+                        // slideIndex は「今の並びの中の位置」なので、並びが変わると別の写真を指す。0 にして新しい並びの先頭から始める。
+                        settings.slideIndex = 0
+                    }))
+                    Text("ON の間は同じ並びを保存し、再起動後も続きから表示します。OFF にするとファイル名順の先頭に戻ります。").font(.caption).foregroundStyle(.secondary)
                 }
                 if let error { Text(error).font(.caption).foregroundStyle(.red) }
                 section("02", "時刻の表示")

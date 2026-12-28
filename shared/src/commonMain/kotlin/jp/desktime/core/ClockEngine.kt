@@ -48,6 +48,41 @@ class ClockEngine {
         count: Int,
     ): Int = if (count <= 0) 0 else saved.mod(count)
 
+    /**
+     * Fisher-Yates over 0..count-1 driven by a plain LCG. The permutation is fixed by count + seed alone,
+     * so Android and iOS show the same order for the same saved seed even after a restart.
+     */
+    fun shuffleOrder(
+        count: Int,
+        seed: Int,
+    ): List<Int> {
+        if (count <= 0) return emptyList()
+        val order = MutableList(count) { it }
+        var state = seed.toLong()
+        for (i in count - 1 downTo 1) {
+            state = nextRandom(state)
+            val j = ((state ushr 32) and 0x7fff_ffffL).mod(i + 1L).toInt()
+            val swap = order[i]
+            order[i] = order[j]
+            order[j] = swap
+        }
+        return order
+    }
+
+    /** Position in the slideshow order mapped to the file index to show. Filename order is the order itself when shuffle is off. */
+    fun slideFile(
+        position: Int,
+        count: Int,
+        seed: Int,
+        shuffle: Boolean,
+    ): Int {
+        if (count <= 0) return 0
+        val p = slideIndex(position, count)
+        return if (shuffle) shuffleOrder(count, seed)[p] else p
+    }
+
+    private fun nextRandom(state: Long): Long = state * 6_364_136_223_846_793_005L + 1_442_695_040_888_963_407L
+
     fun time(
         hour: Int,
         minute: Int,

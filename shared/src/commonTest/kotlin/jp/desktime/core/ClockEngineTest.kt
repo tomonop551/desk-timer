@@ -2,6 +2,7 @@ package jp.desktime.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ClockEngineTest {
     private val engine = ClockEngine()
@@ -71,6 +72,40 @@ class ClockEngineTest {
         assertEquals(0.0, engine.coordinate(0.0))
         assertEquals(1.0, engine.coordinate(1.0))
         assertEquals(0.75, engine.coordinate(0.75))
+    }
+
+    @Test
+    fun shuffleIsDeterministicAndLeavesFilenameOrder() {
+        // 並びは Linux/Android/iOS で同じにならなければならないので、期待値はアルゴリズムから独立に出した固定値。
+        assertEquals(listOf(2, 3, 5, 0, 4, 6, 7, 1), engine.shuffleOrder(8, 12345))
+        assertEquals(listOf(2, 3, 1, 4, 0), engine.shuffleOrder(5, 777))
+        assertEquals(listOf(1, 3, 0, 2, 5, 4), engine.shuffleOrder(6, 0))
+        assertEquals(engine.shuffleOrder(8, 12345), engine.shuffleOrder(8, 12345))
+        assertTrue(engine.shuffleOrder(8, 12345) != (0 until 8).toList())
+        assertEquals(emptyList(), engine.shuffleOrder(0, 12345))
+        assertEquals(emptyList(), engine.shuffleOrder(-3, 12345))
+        assertEquals(listOf(0), engine.shuffleOrder(1, 12345))
+        for (seed in listOf(0, 1, -1, 42, Int.MIN_VALUE, Int.MAX_VALUE)) {
+            assertEquals((0 until 6).toList(), engine.shuffleOrder(6, seed).sorted(), "seed=$seed")
+        }
+    }
+
+    @Test
+    fun shuffleResumesSameOrderFromSavedSeedAndPosition() {
+        val order = engine.shuffleOrder(5, 777)
+        assertEquals(order, (0 until 5).map { engine.slideFile(it, 5, 777, true) })
+        // 保存した seed と位置から、再起動後の最初の1枚も続きの1枚も同じ順列で再現できる。
+        assertEquals(order[3], engine.slideFile(3, 5, 777, true))
+        val next = engine.nextSlide(3, 5)
+        assertEquals(order[4], engine.slideFile(next, 5, 777, true))
+        assertEquals(order[0], engine.slideFile(engine.nextSlide(4, 5), 5, 777, true))
+        // 範囲外の保存位置も巡回位置に丸めてから並びを引く。
+        assertEquals(order[4], engine.slideFile(-1, 5, 777, true))
+        assertEquals(order[0], engine.slideFile(5, 5, 777, true))
+        // シャッフル OFF は seed に関係なく従来どおりファイル名順。
+        assertEquals(listOf(0, 1, 2, 3, 4), (0 until 5).map { engine.slideFile(it, 5, 777, false) })
+        assertEquals(0, engine.slideFile(3, 0, 777, true))
+        assertEquals(0, engine.slideFile(3, -1, 777, true))
     }
 
     @Test
