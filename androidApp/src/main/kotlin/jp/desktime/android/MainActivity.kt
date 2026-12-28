@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 private val Ink = Color(0xFF090B0C)
 private val Sand = Color(0xFFE3CBA5)
@@ -174,7 +175,7 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
             controls = false
         }
     }
-    LaunchedEffect(effectiveMode, settings.source, settings.interval) {
+    LaunchedEffect(effectiveMode, settings.source, settings.interval, settings.shuffle) {
         photo = null
         photoCount = 0
         error = null
@@ -188,10 +189,11 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
                     return@repeatOnLifecycle
                 }
                 error = null
-                var index = engine.slideIndex(latestSettings.slideIndex, files.size)
+                var position = engine.slideIndex(latestSettings.slideIndex, files.size)
                 do {
+                    val file = engine.slideFile(position, files.size, latestSettings.shuffleSeed, latestSettings.shuffle)
                     try {
-                        photo = Photos.decode(context, files[index], maxOf(viewport.width, viewport.height))
+                        photo = Photos.decode(context, files[file], maxOf(viewport.width, viewport.height))
                         error = null
                     } catch (
                         cancelled: CancellationException,
@@ -203,8 +205,8 @@ private fun DeskClock(setBrightness: (Float) -> Unit) {
                     }
                     if (files.size <= 1) break
                     delay(engine.intervalSeconds(settings.interval) * 1000L)
-                    index = engine.nextSlide(index, files.size)
-                    update(latestSettings.copy(slideIndex = index))
+                    position = engine.nextSlide(position, files.size)
+                    update(latestSettings.copy(slideIndex = position))
                 } while (isActive)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -481,11 +483,29 @@ private fun SettingsScreen(
                     }
                 },
                 label = { Text("切り替え間隔（秒）") },
-                supportingText = { Text("1〜3,600 秒 · ファイル名順に繰り返します") },
+                supportingText = {
+                    Text(if (s.shuffle) "1〜3,600 秒 · シャッフルした並びで繰り返します" else "1〜3,600 秒 · ファイル名順に繰り返します")
+                },
                 isError = !validInterval,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
+            )
+            SettingSwitch("シャッフル（ランダム表示）", s.shuffle) { on ->
+                update(
+                    s.copy(
+                        shuffle = on,
+                        shuffleSeed = if (on) Random.nextInt() else s.shuffleSeed,
+                        // slideIndex は「今の並びの中の位置」なので、並びが変わると別の写真を指す。0 にして新しい並びの先頭から始める。
+                        slideIndex = 0,
+                    ),
+                )
+            }
+            Text(
+                "ON の間は同じ並びを保存し、再起動後も続きから表示します。OFF にするとファイル名順の先頭に戻ります。",
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 20.sp,
             )
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }

@@ -20,6 +20,8 @@ internal data class Settings(
     val imagePanY: Float = 0f,
     val slideIndex: Int = 0,
     val eco: Boolean = false, // 完全節約モード: 保存設定は壊さず表示上だけ上書きする
+    val shuffle: Boolean = false, // スライドショーの表示順を seed から決めた並びにする
+    val shuffleSeed: Int = 0, // 並びの再現に使う種。shuffle ON 中は保存して再起動後も同じ並びの続きから再開する
 ) {
     fun save(context: Context) {
         context
@@ -41,6 +43,8 @@ internal data class Settings(
             .putFloat("imagePanY", imagePanY)
             .putInt("slideIndex", slideIndex)
             .putBoolean("eco", eco)
+            .putBoolean("shuffle", shuffle)
+            .putInt("shuffleSeed", shuffleSeed)
             .apply()
     }
 
@@ -65,6 +69,8 @@ internal data class Settings(
                 p.getFloat("imagePanY", 0f).coerceIn(-1f, 1f),
                 p.getInt("slideIndex", 0).coerceAtLeast(0),
                 p.getBoolean("eco", false),
+                p.getBoolean("shuffle", false),
+                p.getInt("shuffleSeed", 0),
             )
         }
     }

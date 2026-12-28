@@ -18,10 +18,12 @@ struct ClockSettings: Codable, Hashable {
     var folderBookmark: Data?
     var photoRevision = 0
     var slideIndex = 0
+    var shuffle = false // スライドショーの表示順を seed から決めた並びにする
+    var shuffleSeed = 0 // 並びの再現に使う種。shuffle ON 中は保存して再起動後も同じ並びの続きから再開する
 
-    // eco と slideIndex は後から加えたキーのため、古い保存データでは欠落する。既定値で救済する。
+    // eco・slideIndex・shuffle・shuffleSeed は後から加えたキーのため、古い保存データでは欠落する。既定値で救済する。
     private enum CodingKeys: String, CodingKey {
-        case mode, use24, seconds, date, weekday, interval, x, y, size, brightness, eco, folderBookmark, photoRevision, slideIndex
+        case mode, use24, seconds, date, weekday, interval, x, y, size, brightness, eco, folderBookmark, photoRevision, slideIndex, shuffle, shuffleSeed
     }
     init() {}
     init(from decoder: Decoder) throws {
@@ -40,6 +42,8 @@ struct ClockSettings: Codable, Hashable {
         folderBookmark = try c.decodeIfPresent(Data.self, forKey: .folderBookmark)
         photoRevision = try c.decodeIfPresent(Int.self, forKey: .photoRevision) ?? 0
         slideIndex = try c.decodeIfPresent(Int.self, forKey: .slideIndex) ?? 0
+        shuffle = try c.decodeIfPresent(Bool.self, forKey: .shuffle) ?? false
+        shuffleSeed = try c.decodeIfPresent(Int.self, forKey: .shuffleSeed) ?? 0
     }
 
     static func load() -> ClockSettings {
